@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f0f0f">
+  <title>Watch - Video platform</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --surface-hover: #272727;
+      --text: #f1f1f1;
+      --muted: #aaa;
+      --line: #303030;
+      --accent: #ff0033;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 2px solid #6ea8ff;
+      outline-offset: 2px;
+    }
+    .topbar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 5;
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 0 22px;
+      background: var(--bg);
+    }
+    .brand-area, .top-actions, .search-box, .channel-line, .video-actions, .section-heading {
+      display: flex;
+      align-items: center;
+    }
+    .brand-area { gap: 18px; min-width: 180px; }
+    .icon-button {
+      display: inline-grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      font-size: 20px;
+    }
+    .icon-button:hover { background: var(--surface-hover); }
+    .brand { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; font-size: 19px; font-weight: 800; }
+    .brand-mark {
+      display: grid;
+      width: 31px;
+      height: 22px;
+      place-items: center;
+      border-radius: 7px;
+      background: var(--accent);
+      color: white;
+      font-size: 13px;
+    }
+    .search-box { width: min(570px, 48vw); height: 40px; }
+    .search-box input {
+      width: 100%;
+      height: 100%;
+      padding: 0 16px;
+      border: 1px solid #383838;
+      border-start-start-radius: 22px;
+      border-end-start-radius: 22px;
+      background: #121212;
+      color: var(--text);
+      font-size: 15px;
+    }
+    .search-box input::placeholder { color: #888; }
+    .search-submit {
+      width: 64px;
+      height: 40px;
+      border: 1px solid #383838;
+      border-right: 0;
+      border-start-end-radius: 22px;
+      border-end-end-radius: 22px;
+      background: #222;
+      font-size: 18px;
+    }
+    .top-actions { min-width: 180px; justify-content: flex-end; gap: 8px; }
+    .language-button {
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: transparent;
+      font-size: 13px;
+    }
+    .language-button:hover { background: var(--surface-hover); }
+    .avatar {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 50%;
+      background: #8a4baf;
+      color: white;
+      font-weight: 700;
+    }
+    .layout { display: flex; }
+    .sidebar {
+      position: fixed;
+      inset-block: 62px 0;
+      inset-inline-start: 0;
+      z-index: 4;
+      width: 218px;
+      padding: 12px;
+      overflow-y: auto;
+      background: var(--bg);
+      transition: transform .2s ease;
+    }
+    .nav-item {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 22px;
+      padding: 11px 13px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      text-align: start;
+      font-size: 14px;
+    }
+    .nav-item:hover, .nav-item.active { background: var(--surface-hover); }
+    .nav-icon { width: 22px; text-align: center; font-size: 18px; }
+    .nav-divider { height: 1px; margin: 12px 0; background: var(--line); }
+    .sidebar-note { padding: 12px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    main { width: calc(100% - 218px); margin-inline-start: 218px; min-width: 0; }
+    .chips {
+      position: sticky;
+      inset-block-start: 62px;
+      z-index: 3;
+      display: flex;
+      gap: 10px;
+      padding: 14px 24px;
+      overflow-x: auto;
+      background: var(--bg);
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      padding: 7px 13px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--surface-hover);
+      color: var(--text);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .chip:hover { background: #3a3a3a; }
+    .chip.selected { background: var(--text); color: #111; }
+    .feed { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 18px; padding: 10px 24px 40px; }
+    .video-card { min-width: 0; cursor: pointer; }
+    .thumbnail {
+      position: relative;
+      display: grid;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--tone), #131820 78%);
+      isolation: isolate;
+    }
+    .thumbnail::before, .thumbnail::after {
+      position: absolute;
+      z-index: -1;
+      border-radius: 50%;
+      content: "";
+    }
+    .thumbnail::before { width: 180px; height: 180px; inset: -55px auto auto -28px; background: rgba(255,255,255,.12); }
+    .thumbnail::after { width: 125px; height: 125px; inset: auto -25px -45px auto; background: rgba(0,0,0,.25); }
+    .thumb-art { color: rgba(255,255,255,.9); font-size: clamp(50px, 7vw, 88px); filter: drop-shadow(0 5px 12px rgba(0,0,0,.3)); }
+    .thumb-label {
+      position: absolute;
+      inset-inline-start: 14px;
+      inset-block-start: 14px;
+      color: rgba(255,255,255,.9);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .duration { position: absolute; inset-inline-end: 8px; inset-block-end: 8px; padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,.8); font-size: 12px; }
+    .video-info { display: flex; gap: 12px; padding-top: 12px; }
+    .channel-avatar { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 50%; background: var(--avatar); font-size: 18px; }
+    .video-copy { min-width: 0; }
+    .video-title { margin: 0 0 6px; font-size: 15px; font-weight: 700; line-height: 1.55; }
+    .video-meta { color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .more-button { margin-inline-start: auto; border: 0; background: transparent; color: var(--muted); }
+    .empty { grid-column: 1/-1; padding: 70px 20px; color: var(--muted); text-align: center; }
+
+    .watch-view { display: none; max-width: 1120px; margin: 22px auto; padding: 0 28px 40px; }
+    .player {
+      width: 100%;
+      max-height: 66vh;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      background: #000;
+    }
+    .watch-title { margin: 17px 0 12px; font-size: 21px; line-height: 1.5; }
+    .channel-line { flex-wrap: wrap; gap: 12px; }
+    .channel-line .video-meta { flex: 1; min-width: 170px; }
+    .subscribe {
+      padding: 10px 17px;
+      border: 0;
+      border-radius: 22px;
+      background: var(--text);
+      color: #111;
+      font-weight: 700;
+    }
+    .subscribe.subscribed { background: var(--surface-hover); color: var(--text); }
+    .video-actions { gap: 8px; margin-inline-start: auto; }
+    .action-button { padding: 9px 14px; border: 0; border-radius: 22px; background: var(--surface-hover); }
+    .description { margin-top: 17px; padding: 14px; border-radius: 12px; background: var(--surface); color: var(--muted); font-size: 14px; line-height: 1.8; }
+    .back-button { margin-bottom: 14px; border: 0; border-radius: 20px; padding: 8px 13px; background: var(--surface-hover); }
+    .notice { min-height: 22px; color: var(--muted); text-align: center; font-size: 13px; }
+    @media (max-width: 1150px) { .feed { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 760px) {
+      .topbar { gap: 8px; padding: 0 10px; }
+      .brand-area { min-width: auto; gap: 5px; }
+      .brand { font-size: 0; }
+      .brand-mark { font-size: 13px; }
+      .top-actions { min-width: auto; gap: 0; }
+      .top-actions .icon-button { display: none; }
+      .search-box { width: auto; flex: 1; }
+      .sidebar { width: 74px; padding: 10px 6px; }
+      .nav-item { justify-content: center; padding: 12px 0; }
+      .nav-item .nav-label, .nav-divider, .sidebar-note { display: none; }
+      .nav-icon { width: auto; font-size: 20px; }
+      main { width: calc(100% - 74px); margin-inline-start: 74px; }
+      .feed { gap: 24px 12px; padding-inline: 12px; }
+      .chips { padding-inline: 12px; }
+      .video-info { gap: 8px; }
+      .channel-avatar { width: 32px; height: 32px; flex-basis: 32px; }
+      .video-title { font-size: 14px; }
+      .video-meta { font-size: 12px; }
+      .watch-view { padding-inline: 12px; }
+      .video-actions { margin-inline-start: 0; }
+    }
+    @media (max-width: 520px) {
+      .feed { grid-template-columns: 1fr; gap: 24px; }
+      .thumbnail { border-radius: 9px; }
+      .player { border-radius: 0; }
+      .watch-view { margin-top: 8px; padding: 0 0 30px; }
+      .watch-title { padding-inline: 12px; font-size: 18px; }
+      .channel-line { padding-inline: 12px; }
+      .description { margin-inline: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-area">
+      <button class="icon-button" id="menuBtn" type="button" aria-label="إظهار أو إخفاء القائمة">☰</button>
+      <a class="brand" href="#" id="homeLink" aria-label="Watch - Home"><span class="brand-mark">▶</span> Watch</a>
+    </div>
+    <form class="search-box" id="searchForm" role="search">
+      <input id="searchInput" type="search" placeholder="Search videos" aria-label="Search videos">
+      <button class="search-submit" type="submit" aria-label="Search">⌕</button>
+    </form>
+    <div class="top-actions">
+      <button class="language-button" id="languageBtn" type="button" lang="ar">العربية</button>
+      <button class="icon-button" id="uploadBtn" type="button" aria-label="Upload video" title="Upload video">＋</button>
+      <button class="icon-button" id="notificationBtn" type="button" aria-label="Notifications" title="Notifications">♧</button>
+      <span class="avatar" aria-label="My account">W</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="التنقل الرئيسي">
+      <button class="nav-item active" data-nav="home"><span class="nav-icon">⌂</span><span class="nav-label">Home</span></button>
+      <button class="nav-item" data-nav="shorts"><span class="nav-icon">▷</span><span class="nav-label">Shorts</span></button>
+      <button class="nav-item" data-nav="subscriptions"><span class="nav-icon">▤</span><span class="nav-label">Subscriptions</span></button>
+      <div class="nav-divider"></div>
+      <button class="nav-item" data-nav="history"><span class="nav-icon">◷</span><span class="nav-label">History</span></button>
+      <button class="nav-item" data-nav="playlists"><span class="nav-icon">▣</span><span class="nav-label">Playlists</span></button>
+      <button class="nav-item" data-nav="liked"><span class="nav-icon">♡</span><span class="nav-label">Liked videos</span></button>
+      <div class="nav-divider"></div>
+      <p class="sidebar-note">A demo video app. Videos shown are sample content.</p>
+    </aside>
+
+    <main>
+      <section id="homeView" aria-label="الفيديوهات">
+        <nav class="chips" id="categoryChips" aria-label="Video categories">
+          <button class="chip selected" data-category="all">All</button>
+          <button class="chip" data-category="education">Education</button>
+          <button class="chip" data-category="technology">Technology</button>
+          <button class="chip" data-category="gaming">Gaming</button>
+          <button class="chip" data-category="music">Music</button>
+          <button class="chip" data-category="cooking">Cooking</button>
+          <button class="chip" data-category="sports">Sports</button>
+          <button class="chip" data-category="travel">Travel</button>
+          <button class="chip" data-category="science">Science</button>
+        </nav>
+        <div class="feed" id="feed"></div>
+        <p class="notice" id="notice" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="watch-view" id="watchView" aria-label="مشغل الفيديو">
+        <button class="back-button" id="backBtn" type="button">→ Back to videos</button>
+        <video class="player" id="player" controls playsinline preload="metadata" aria-label="Video player"></video>
+        <h1 class="watch-title" id="watchTitle"></h1>
+        <div class="channel-line">
+          <span class="channel-avatar" id="watchAvatar"></span>
+          <div class="video-meta"><strong id="watchChannel"></strong><br><span id="watchSubscribers"></span></div>
+          <button class="subscribe" id="subscribeBtn" type="button">Subscribe</button>
+          <div class="video-actions">
+            <button class="action-button" id="likeBtn" type="button">👍 <span id="likeCount">0</span></button>
+            <button class="action-button" id="shareBtn" type="button">Share</button>
+          </div>
+        </div>
+        <div class="description" id="watchDescription"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+    const videos = [
+      { id: "learn", title: "كيف تتعلم أي مهارة جديدة بخطوات بسيطة؟", titleEn: "How to learn any new skill, one simple step at a time", channel: "مساحة معرفة", channelEn: "Knowledge Space", avatar: "📚", avatarColor: "#38598b", views: "١٢ ألف مشاهدة", viewsEn: "12K views", age: "قبل يومين", ageEn: "2 days ago", duration: "12:48", category: "education", art: "✦", label: "ابدأ التعلّم", labelEn: "START LEARNING", tone: "#345b82", description: "نصائح عملية لتقسيم المهارات إلى خطوات صغيرة، والاستمرار في التعلم دون ضغط.", descriptionEn: "Practical tips for breaking new skills into small steps and learning at your own pace." },
+      { id: "tech", title: "جولة سريعة داخل أحدث تقنيات الذكاء الاصطناعي", titleEn: "A quick tour of the latest AI technology", channel: "تقنية بالعربي", channelEn: "Tech in Arabic", avatar: "⚡", avatarColor: "#7546aa", views: "٨٫٤ ألف مشاهدة", viewsEn: "8.4K views", age: "قبل ٥ ساعات", ageEn: "5 hours ago", duration: "18:03", category: "technology", art: "⌘", label: "تقنية اليوم", labelEn: "TECH TODAY", tone: "#4e2b80", description: "نظرة مبسطة على أدوات وتقنيات حديثة، مع أمثلة مناسبة للمبتدئين.", descriptionEn: "A beginner-friendly look at modern tools and technology, with simple examples." },
+      { id: "cooking", title: "وصفة سهلة ولذيذة للعشاء في أقل من ٢٠ دقيقة", titleEn: "An easy, delicious dinner recipe in under 20 minutes", channel: "مطبخ هناء", channelEn: "Hana's Kitchen", avatar: "🍋", avatarColor: "#b27725", views: "٢٣ ألف مشاهدة", viewsEn: "23K views", age: "قبل أسبوع", ageEn: "1 week ago", duration: "08:32", category: "cooking", art: "🥘", label: "وصفة اليوم", labelEn: "TODAY'S RECIPE", tone: "#976032", description: "وصفة منزلية سهلة بمكونات متوفرة وخطوات واضحة.", descriptionEn: "An easy home-cooked recipe with everyday ingredients and clear steps." },
+      { id: "travel", title: "يوم كامل في أجمل شوارع عمّان القديمة", titleEn: "A day exploring the beautiful old streets of Amman", channel: "رحّال", channelEn: "The Traveler", avatar: "🧭", avatarColor: "#238171", views: "٤٫١ ألف مشاهدة", viewsEn: "4.1K views", age: "قبل ٣ أيام", ageEn: "3 days ago", duration: "21:16", category: "travel", art: "☀", label: "اكتشف المكان", labelEn: "EXPLORE", tone: "#287a79", description: "جولة خفيفة بين الأزقة والأسواق والمعالم الجميلة في المدينة.", descriptionEn: "A relaxed walk through the city's beautiful lanes, markets, and landmarks." },
+      { id: "science", title: "لماذا يبدو لون السماء أزرق؟ شرح مبسط وممتع", titleEn: "Why is the sky blue? A simple, fun explanation", channel: "علوم ببساطة", channelEn: "Simply Science", avatar: "🔭", avatarColor: "#246b9c", views: "٣١ ألف مشاهدة", viewsEn: "31K views", age: "قبل شهر", ageEn: "1 month ago", duration: "06:51", category: "science", art: "☄", label: "سؤال علمي", labelEn: "SCIENCE QUESTION", tone: "#234977", description: "تعرّف على تشتت الضوء بطريقة سهلة وممتعة.", descriptionEn: "Discover how light scatters, explained in a simple and engaging way." },
+      { id: "music", title: "موسيقى هادئة للمذاكرة والتركيز", titleEn: "Calm music for studying and focus", channel: "نغم هادئ", channelEn: "Quiet Notes", avatar: "🎵", avatarColor: "#965a87", views: "١٥٠ ألف مشاهدة", viewsEn: "150K views", age: "قبل أسبوعين", ageEn: "2 weeks ago", duration: "32:10", category: "music", art: "♫", label: "لحظات هدوء", labelEn: "A MOMENT OF CALM", tone: "#894772", description: "مقطع تجريبي للاستماع الهادئ أثناء الدراسة أو القراءة.", descriptionEn: "A sample track for a calm study or reading session." },
+      { id: "gaming", title: "تحدي ألعاب ممتع: هل أقدر أفوز من أول محاولة؟", titleEn: "A fun gaming challenge: can I win on my first try?", channel: "لاعب عربي", channelEn: "The Gamer", avatar: "🎮", avatarColor: "#39864a", views: "١٠ آلاف مشاهدة", viewsEn: "10K views", age: "قبل ٦ أيام", ageEn: "6 days ago", duration: "14:27", category: "gaming", art: "✕", label: "هيا نلعب", labelEn: "GAME ON", tone: "#36733e", description: "تحدٍّ ترفيهي سريع في عالم الألعاب.", descriptionEn: "A quick, fun challenge in the world of gaming." },
+      { id: "sport", title: "تمارين تمدد بسيطة تناسب وقت الاستراحة", titleEn: "Simple stretches for your next break", channel: "حركة وصحة", channelEn: "Move & Feel Good", avatar: "🏃", avatarColor: "#ad4a50", views: "٦٫٨ ألف مشاهدة", viewsEn: "6.8K views", age: "قبل ٤ أيام", ageEn: "4 days ago", duration: "09:11", category: "sports", art: "➤", label: "تحرك الآن", labelEn: "GET MOVING", tone: "#9d3a47", description: "حركات تمدد بسيطة لتجديد النشاط خلال اليوم.", descriptionEn: "Easy stretches to help you recharge during the day." },
+      { id: "study", title: "طريقة تنظيم وقتك قبل الامتحانات بدون توتر", titleEn: "How to plan your study time before exams, stress-free", channel: "مساحة معرفة", channelEn: "Knowledge Space", avatar: "📚", avatarColor: "#38598b", views: "٤٥ ألف مشاهدة", viewsEn: "45K views", age: "قبل أسبوع", ageEn: "1 week ago", duration: "11:05", category: "education", art: "✓", label: "خطة مذاكرة", labelEn: "STUDY PLAN", tone: "#385b70", description: "نموذج عملي لتقسيم وقت المراجعة والراحة قبل الامتحانات.", descriptionEn: "A practical way to balance revision and rest before exams." }
+    ];
+    const translations = {
+      en: {
+        title: "Watch - Video platform", brand: "Watch", home: "Home", search: "Search videos", upload: "Upload video",
+        notifications: "Notifications", account: "My account", sidebar: "Main navigation", shorts: "Shorts",
+        subscriptions: "Subscriptions", history: "History", playlists: "Playlists", liked: "Liked videos",
+        sidebarNote: "A demo video app. Videos shown are sample content.", categories: "Video categories",
+        categoriesMap: { all: "All", education: "Education", technology: "Technology", gaming: "Gaming", music: "Music", cooking: "Cooking", sports: "Sports", travel: "Travel", science: "Science" },
+        videos: "Videos", player: "Video player", back: "→ Back to videos", subscribe: "Subscribe",
+        subscribed: "Subscribed", share: "Share", searchEmpty: "No videos found. Try another search or category.",
+        shareSuccess: "Video link copied.", shareError: "Couldn't copy the link automatically. Copy it from the address bar.",
+        uploadNotice: "Video uploads aren't available in this demo.", notificationsNotice: "You're all caught up.",
+        pageUnavailable: (page) => `${page} isn't available in this demo.`,
+        viewsAge: (views, age) => `${views} · ${age}`,
+        watchLabel: (title) => `Watch: ${title}`,
+        ariaHome: "Watch - Home",
+        demoDescription: "This is a demo. Video details are sample content and the same video clip is used for each item."
+      },
+      ar: {
+        title: "مشاهدة - منصة فيديو", brand: "مشاهدة", home: "الرئيسية", search: "ابحث عن فيديو",
+        upload: "رفع فيديو", notifications: "الإشعارات", account: "حسابي", sidebar: "التنقل الرئيسي",
+        shorts: "مقاطع قصيرة", subscriptions: "الاشتراكات", history: "سجل المشاهدة",
+        playlists: "قوائم التشغيل", liked: "الفيديوهات التي أعجبتني",
+        sidebarNote: "منصة فيديو تجريبية. المحتوى المعروض أمثلة توضيحية.", categories: "تصنيفات الفيديو",
+        categoriesMap: { all: "الكل", education: "تعليم", technology: "تقنية", gaming: "ألعاب", music: "موسيقى", cooking: "طبخ", sports: "رياضة", travel: "سفر", science: "علوم" },
+        videos: "الفيديوهات", player: "مشغل الفيديو", back: "→ العودة للفيديوهات", subscribe: "اشتراك",
+        subscribed: "مشترك", share: "مشاركة", searchEmpty: "ما لقينا فيديوهات مطابقة. جرّب كلمات بحث أو تصنيف ثاني.",
+        shareSuccess: "تم نسخ رابط الفيديو.", shareError: "تعذر نسخ الرابط تلقائياً. انسخ الرابط من شريط العنوان.",
+        uploadNotice: "رفع الفيديو غير متاح في هذه النسخة التجريبية.", notificationsNotice: "لا توجد إشعارات جديدة.",
+        pageUnavailable: (page) => `${page} غير متاحة في النسخة التجريبية.`,
+        viewsAge: (views, age) => `${views} · ${age}`,
+        watchLabel: (title) => `شاهد: ${title}`,
+        ariaHome: "مشاهدة - الصفحة الرئيسية",
+        demoDescription: "هذه نسخة تجريبية؛ بيانات الفيديو توضيحية ومقطع العرض نفسه مستخدم لجميع العناصر."
+      }
+    };
+    const sampleVideo = "https://www.w3schools.com/html/mov_bbb.mp4";
+    const feed = document.getElementById("feed");
+    const homeView = document.getElementById("homeView");
+    const watchView = document.getElementById("watchView");
+    const searchInput = document.getElementById("searchInput");
+    const notice = document.getElementById("notice");
+    let selectedCategory = "all";
+    let selectedVideo = null;
+    let currentLanguage = "en";
+    const liked = new Set();
+    const subscribed = new Set();
+
+    function localized(video, key) {
+      return currentLanguage === "en" ? video[`${key}En`] || video[key] : video[key];
+    }
+
+    function applyLanguage() {
+      const t = translations[currentLanguage];
+      const isArabic = currentLanguage === "ar";
+      document.documentElement.lang = currentLanguage;
+      document.documentElement.dir = isArabic ? "rtl" : "ltr";
+      document.title = t.title;
+      document.querySelector(".brand").setAttribute("aria-label", t.ariaHome);
+      document.querySelector(".brand").lastChild.textContent = ` ${t.brand}`;
+      searchInput.placeholder = t.search;
+      searchInput.setAttribute("aria-label", t.search);
+      document.querySelector(".search-submit").setAttribute("aria-label", currentLanguage === "en" ? "Search" : "بحث");
+      document.getElementById("uploadBtn").setAttribute("aria-label", t.upload);
+      document.getElementById("uploadBtn").title = t.upload;
+      document.getElementById("notificationBtn").setAttribute("aria-label", t.notifications);
+      document.getElementById("notificationBtn").title = t.notifications;
+      document.querySelector(".avatar").setAttribute("aria-label", t.account);
+      document.querySelector(".avatar").textContent = isArabic ? "م" : "W";
+      document.getElementById("sidebar").setAttribute("aria-label", t.sidebar);
+      document.querySelector('[data-nav="home"] .nav-label').textContent = t.home;
+      document.querySelector('[data-nav="shorts"] .nav-label').textContent = t.shorts;
+      document.querySelector('[data-nav="subscriptions"] .nav-label').textContent = t.subscriptions;
+      document.querySelector('[data-nav="history"] .nav-label').textContent = t.history;
+      document.querySelector('[data-nav="playlists"] .nav-label').textContent = t.playlists;
+      document.querySelector('[data-nav="liked"] .nav-label').textContent = t.liked;
+      document.querySelector(".sidebar-note").textContent = t.sidebarNote;
+      document.getElementById("categoryChips").setAttribute("aria-label", t.categories);
+      document.querySelectorAll(".chip").forEach((chip) => { chip.textContent = t.categoriesMap[chip.dataset.category]; });
+      document.getElementById("homeView").setAttribute("aria-label", t.videos);
+      document.getElementById("watchView").setAttribute("aria-label", t.player);
+      document.getElementById("backBtn").textContent = t.back;
+      document.getElementById("player").setAttribute("aria-label", t.player);
+      document.getElementById("shareBtn").textContent = t.share;
+      document.getElementById("languageBtn").textContent = isArabic ? "English" : "العربية";
+      document.getElementById("languageBtn").setAttribute("aria-label", isArabic ? "Switch to English" : "التبديل إلى العربية");
+      document.getElementById("languageBtn").lang = isArabic ? "en" : "ar";
+      renderVideos();
+      if (selectedVideo) updateWatchDetails(selectedVideo);
+    }
+
+    function renderVideos() {
+      const query = searchInput.value.trim().toLocaleLowerCase(currentLanguage);
+      const visibleVideos = videos.filter((video) =>
+        (selectedCategory === "all" || video.category === selectedCategory) &&
+        (!query || `${video.title} ${video.titleEn} ${video.channel} ${video.channelEn} ${translations[currentLanguage].categoriesMap[video.category]}`
+          .toLocaleLowerCase(currentLanguage).includes(query))
+      );
+      feed.replaceChildren();
+      if (visibleVideos.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = translations[currentLanguage].searchEmpty;
+        feed.appendChild(empty);
+        return;
+      }
+      visibleVideos.forEach((video) => {
+        const card = document.createElement("article");
+        card.className = "video-card";
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", translations[currentLanguage].watchLabel(localized(video, "title")));
+        const thumbnail = document.createElement("div");
+        thumbnail.className = "thumbnail";
+        thumbnail.style.setProperty("--tone", video.tone);
+        const label = document.createElement("span");
+        label.className = "thumb-label";
+        label.textContent = localized(video, "label");
+        const art = document.createElement("span");
+        art.className = "thumb-art";
+        art.textContent = video.art;
+        const duration = document.createElement("span");
+        duration.className = "duration";
+        duration.textContent = video.duration;
+        thumbnail.append(label, art, duration);
+        const info = document.createElement("div");
+        info.className = "video-info";
+        const avatar = document.createElement("span");
+        avatar.className = "channel-avatar";
+        avatar.style.setProperty("--avatar", video.avatarColor);
+        avatar.textContent = video.avatar;
+        const copy = document.createElement("div");
+        copy.className = "video-copy";
+        const title = document.createElement("h2");
+        title.className = "video-title";
+        title.textContent = localized(video, "title");
+        const meta = document.createElement("div");
+        meta.className = "video-meta";
+        meta.textContent = translations[currentLanguage].viewsAge(
+          localized(video, "views"), localized(video, "age")
+        );
+        copy.append(title, meta);
+        info.append(avatar, copy);
+        card.append(thumbnail, info);
+        const open = () => openVideo(video);
+        card.addEventListener("click", open);
+        card.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            open();
+          }
+        });
+        feed.appendChild(card);
+      });
+    }
+
+    function updateWatchDetails(video) {
+      document.getElementById("watchTitle").textContent = localized(video, "title");
+      document.getElementById("watchAvatar").textContent = video.avatar;
+      document.getElementById("watchAvatar").style.setProperty("--avatar", video.avatarColor);
+      document.getElementById("watchChannel").textContent = localized(video, "channel");
+      document.getElementById("watchSubscribers").textContent = translations[currentLanguage].viewsAge(
+        localized(video, "views"), localized(video, "age")
+      );
+      document.getElementById("watchDescription").textContent =
+        `${localized(video, "description")} ${translations[currentLanguage].demoDescription}`;
+    }
+
+    function openVideo(video) {
+      selectedVideo = video;
+      homeView.style.display = "none";
+      watchView.style.display = "block";
+      updateWatchDetails(video);
+      document.getElementById("player").src = sampleVideo;
+      document.getElementById("player").muted = false;
+      document.getElementById("player").volume = 1;
+      document.getElementById("likeCount").textContent = liked.has(video.id) ? "1" : "0";
+      document.getElementById("likeBtn").setAttribute("aria-pressed", String(liked.has(video.id)));
+      const subscribeBtn = document.getElementById("subscribeBtn");
+      subscribeBtn.classList.toggle("subscribed", subscribed.has(video.channel));
+      subscribeBtn.textContent = subscribed.has(video.channel)
+        ? translations[currentLanguage].subscribed : translations[currentLanguage].subscribe;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showHome() {
+      document.getElementById("player").pause();
+      document.getElementById("player").removeAttribute("src");
+      document.getElementById("player").load();
+      watchView.style.display = "none";
+      homeView.style.display = "block";
+      selectedVideo = null;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("searchForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      showHome();
+      renderVideos();
+      notice.textContent = searchInput.value.trim()
+        ? (currentLanguage === "en" ? `Search results for: ${searchInput.value.trim()}` : `نتائج البحث عن: ${searchInput.value.trim()}`)
+        : "";
+    });
+    searchInput.addEventListener("input", () => {
+      if (homeView.style.display !== "none") renderVideos();
+    });
+    document.getElementById("categoryChips").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      selectedCategory = button.dataset.category;
+      document.querySelectorAll(".chip").forEach((chip) => chip.classList.toggle("selected", chip === button));
+      showHome();
+      renderVideos();
+      notice.textContent = "";
+    });
+    document.getElementById("backBtn").addEventListener("click", showHome);
+    document.getElementById("homeLink").addEventListener("click", (event) => { event.preventDefault(); showHome(); });
+    document.getElementById("likeBtn").addEventListener("click", () => {
+      if (!selectedVideo) return;
+      if (liked.has(selectedVideo.id)) liked.delete(selectedVideo.id);
+      else liked.add(selectedVideo.id);
+      document.getElementById("likeCount").textContent = liked.has(selectedVideo.id) ? "1" : "0";
+      document.getElementById("likeBtn").setAttribute("aria-pressed", String(liked.has(selectedVideo.id)));
+    });
+    document.getElementById("subscribeBtn").addEventListener("click", () => {
+      if (!selectedVideo) return;
+      if (subscribed.has(selectedVideo.channel)) subscribed.delete(selectedVideo.channel);
+      else subscribed.add(selectedVideo.channel);
+      const isSubscribed = subscribed.has(selectedVideo.channel);
+      document.getElementById("subscribeBtn").classList.toggle("subscribed", isSubscribed);
+      document.getElementById("subscribeBtn").textContent = isSubscribed
+        ? translations[currentLanguage].subscribed : translations[currentLanguage].subscribe;
+    });
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      if (!selectedVideo) return;
+      try {
+        await navigator.clipboard.writeText(`${location.href.split("#")[0]}#${selectedVideo.id}`);
+        notice.textContent = translations[currentLanguage].shareSuccess;
+      } catch {
+        notice.textContent = translations[currentLanguage].shareError;
+      }
+    });
+    document.getElementById("menuBtn").addEventListener("click", () => {
+      const sidebar = document.getElementById("sidebar");
+      const compact = sidebar.dataset.compact !== "true";
+      sidebar.dataset.compact = String(compact);
+      sidebar.style.width = compact ? "74px" : "";
+      document.querySelector("main").style.width = compact ? "calc(100% - 74px)" : "";
+      document.querySelector("main").style.marginInlineStart = compact ? "74px" : "";
+      sidebar.querySelectorAll(".nav-label, .nav-divider, .sidebar-note").forEach((item) => item.style.display = compact ? "none" : "");
+      sidebar.querySelectorAll(".nav-item").forEach((item) => item.style.justifyContent = compact ? "center" : "");
+    });
+    document.getElementById("uploadBtn").addEventListener("click", () => {
+      notice.textContent = translations[currentLanguage].uploadNotice;
+      homeView.style.display = "block";
+      watchView.style.display = "none";
+    });
+    document.getElementById("notificationBtn").addEventListener("click", () => {
+      notice.textContent = translations[currentLanguage].notificationsNotice;
+      homeView.style.display = "block";
+      watchView.style.display = "none";
+    });
+    document.querySelectorAll(".nav-item").forEach((button) => button.addEventListener("click", () => {
+      document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item === button));
+      if (button.dataset.nav !== "home") {
+        const t = translations[currentLanguage];
+        notice.textContent = t.pageUnavailable(t[button.dataset.nav]);
+        homeView.style.display = "block";
+        watchView.style.display = "none";
+      } else {
+        notice.textContent = "";
+        showHome();
+      }
+    }));
+    document.getElementById("languageBtn").addEventListener("click", () => {
+      currentLanguage = currentLanguage === "en" ? "ar" : "en";
+      notice.textContent = "";
+      applyLanguage();
+    });
+    applyLanguage();
+  </script>
+</body>
+</html>
